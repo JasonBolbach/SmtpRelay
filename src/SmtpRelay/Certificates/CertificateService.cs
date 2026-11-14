@@ -65,8 +65,8 @@ public static class CertificateService
     /// </summary>
     public static int TrustCertificate(X509Certificate2 cert)
     {
-        using var publicOnly = new X509Certificate2(cert.RawData);
-        try { publicOnly.FriendlyName = CertificateGenerator.FriendlyName; } catch (PlatformNotSupportedException) { }
+        using var publicOnly = X509CertificateLoader.LoadCertificate(cert.RawData);
+        if (OperatingSystem.IsWindows()) publicOnly.FriendlyName = CertificateGenerator.FriendlyName;
 
         using var store = new X509Store(StoreName.Root, StoreLocation.LocalMachine);
         store.Open(OpenFlags.ReadWrite);
