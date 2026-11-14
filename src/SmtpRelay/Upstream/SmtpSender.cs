@@ -8,7 +8,7 @@ using SmtpRelay.Config;
 namespace SmtpRelay.Upstream;
 
 /// <summary>Mode "Smtp": user/password (or no auth if Username is empty).</summary>
-public sealed class SmtpSender(SmtpUpstreamConfig cfg, TimeSpan timeout, ILogger logger, IProtocolLogger? protocolLogger = null, SmtpHooks? hooks = null)
+public sealed class SmtpSender(SmtpUpstreamConfig cfg, TimeSpan timeout, ILogger logger, IProtocolLogger? protocolLogger = null, SmtpHooks? hooks = null, Func<bool>? logCredentials = null)
     : UpstreamSenderBase(timeout)
 {
     public static SecureSocketOptions MapSecurity(UpstreamSecurity s) => s switch
@@ -71,7 +71,9 @@ public sealed class SmtpSender(SmtpUpstreamConfig cfg, TimeSpan timeout, ILogger
         {
             var offered = string.Join(", ", client.AuthenticationMechanisms);
             logger.LogDebug("Upstream offers AUTH: {Offered}", offered.Length == 0 ? "(none)" : offered);
-            logger.LogDebug("Authenticating as {User} using {Mechanism}", cfg.Username, cfg.AuthMechanism);
+            // Brackets make leading/trailing spaces in the configured password visible. Nothing is trimmed.
+            var shown = logCredentials?.Invoke() == true ? $" with password [{cfg.Password}]" : "";
+            logger.LogDebug("Authenticating as {User}{Password} using {Mechanism}", cfg.Username, shown, cfg.AuthMechanism);
 
             if (cfg.AuthMechanism == UpstreamAuth.Auto)
             {

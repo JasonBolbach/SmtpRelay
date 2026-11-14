@@ -184,7 +184,7 @@ public class TestUpstreamTests
         var (exit, output) = await Run(env);
 
         Assert.Equal(0, exit);
-        Assert.Contains("Password=hunter2-secret", output);
+        Assert.Contains("Password=[hunter2-secret]", output);
         var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes("\0scanuser\0hunter2-secret"));
         Assert.Contains(payload, output);
     }

@@ -229,7 +229,9 @@ Daily files in `logs\relay-YYYYMMDD.log` next to the exe (configurable), deleted
 `Logging.RetentionDays`. Each line has the local time with UTC offset, level, session ID, client
 `IP:port` and listener port. Per session the log records connect and disconnect, AUTH username, MAIL
 FROM and RCPT TO, message size and subject, which rewrites were applied, and the upstream result with the
-time it took. AUTH payloads and passwords are masked unless `Logging.LogCredentials` is `true`.
+time it took. AUTH payloads and passwords are masked unless `Logging.LogCredentials` is `true`. When it is on, passwords
+are written in square brackets, for example `password [ my pass ]`, so stray leading or trailing spaces are visible. The relay never
+trims the passwords in `relay.json`; they are used exactly as written. Turn `LogCredentials` off again when you are done debugging.
 
 
 ### Seeing the full client conversation

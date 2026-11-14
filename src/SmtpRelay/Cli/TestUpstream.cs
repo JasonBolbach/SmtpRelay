@@ -121,7 +121,7 @@ public static class TestUpstream
             var sender = UpstreamSenderFactory.Create(cfg.Upstream, senderLogger,
                 new ConsoleProtocolLogger(console, reveal),
                 new HttpClient(new LoggingHandler(console, new HttpClientHandler())),
-                tokens, new SmtpHooks(c => OnCreated(console, c), c => OnConnected(console, c)));
+                tokens, new SmtpHooks(c => OnCreated(console, c), c => OnConnected(console, c)), () => reveal);
             var response = await sender.SendAsync(message, rewrite.EnvelopeSender, [recipient], CancellationToken.None);
             console.Ok($"RESULT: SUCCESS in {sw.ElapsedMilliseconds} ms. Upstream said: {response}");
             console.Ok($"Look for \"{message.Subject}\" (test id {testId}) in the mailbox of {recipient}.");
@@ -171,7 +171,7 @@ public static class TestUpstream
         {
             case UpstreamMode.Smtp:
                 con.Detail($"Host={u.Smtp.Host} Port={u.Smtp.Port} Security={u.Smtp.Security} SkipCertificateValidation={u.Smtp.SkipCertificateValidation}");
-                con.Detail($"Username={(string.IsNullOrEmpty(u.Smtp.Username) ? "(none: no authentication)" : u.Smtp.Username)} Password={TestConsole.Mask(u.Smtp.Password, reveal)} AuthMechanism={u.Smtp.AuthMechanism}");
+                con.Detail($"Username={(string.IsNullOrEmpty(u.Smtp.Username) ? "(none: no authentication)" : u.Smtp.Username)} Password={(reveal ? $"[{u.Smtp.Password}]" : TestConsole.Mask(u.Smtp.Password, false))} AuthMechanism={u.Smtp.AuthMechanism}");
                 break;
             case UpstreamMode.SmtpOAuth2:
                 con.Detail($"Host={u.SmtpOAuth2.Host} Port={u.SmtpOAuth2.Port} Mailbox={u.SmtpOAuth2.Mailbox}");

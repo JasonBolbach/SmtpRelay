@@ -100,7 +100,8 @@ public class Worker(ILogger<Worker> logger, ILoggerFactory loggerFactory, IHostA
         {
             if (_sender is null || !ReferenceEquals(_senderFor, cfg))
             {
-                _sender = UpstreamSenderFactory.Create(cfg, loggerFactory.CreateLogger("Upstream"));
+                _sender = UpstreamSenderFactory.Create(cfg, loggerFactory.CreateLogger("Upstream"),
+                    logCredentials: () => holder.Current.Logging.LogCredentials);
                 _senderFor = cfg;
             }
             return _sender;

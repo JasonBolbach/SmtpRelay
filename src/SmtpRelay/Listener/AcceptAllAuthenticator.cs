@@ -8,7 +8,7 @@ public sealed class AcceptAllAuthenticator(ILogger logger, Func<bool> logCredent
 {
     public Task<bool> AuthenticateAsync(ISessionContext context, string user, string password, CancellationToken cancellationToken)
     {
-        var detail = logCredentials() ? $" password='{password}'" : "";
+        var detail = logCredentials() ? $" password [{password}]" : "";
         logger.Log(context, LogLevel.Information, $"AUTH accepted for user '{user}'{detail}");
         return Task.FromResult(true);
     }
