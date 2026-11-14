@@ -14,12 +14,17 @@ public static class CommandLine
 
           (no switch)         Run in the foreground as a console app (Ctrl+C stops).
           --validate-config   Load and validate relay.json. Exit 0 = OK, 1 = problems.
+          --install           Install as a Windows service (auto start, delayed), restart on failure,
+                              and add a firewall rule for the enabled ports. Needs admin.
+          --uninstall         Stop and remove the service and the firewall rule. Needs admin.
+          --start / --stop    Start or stop the service. Needs admin.
+          --status            Show whether the service is installed and running.
           --regen-cert [--hosts a,b] [--ips x,y] [--years N] [--trust]
                               Generate a new self-signed certificate and write it into relay.json.
                               --trust also imports it into LocalMachine\Root (needs admin).
           --help              Show this help.
 
-        Not implemented yet: --install --uninstall --start --stop --status --test-upstream
+        Not implemented yet: --test-upstream
         """;
 
     public static int Run(string[] args)
@@ -31,6 +36,11 @@ public static class CommandLine
                 return 0;
             case "--validate-config":
                 return ValidateConfig();
+            case "--install": return ServiceInstaller.Install();
+            case "--uninstall": return ServiceInstaller.Uninstall();
+            case "--start": return ServiceInstaller.Start();
+            case "--stop": return ServiceInstaller.Stop();
+            case "--status": return ServiceInstaller.Status();
             case "--regen-cert":
                 return RegenCert(new Options(args.Skip(1).ToArray()));
             default:

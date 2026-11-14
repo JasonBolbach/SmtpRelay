@@ -4,6 +4,8 @@ using SmtpRelay.Cli;
 using SmtpRelay.Config;
 using SmtpRelay.Logging;
 
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
+
 // Admin switches run and exit; they never start the host.
 if (args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal))
 {
