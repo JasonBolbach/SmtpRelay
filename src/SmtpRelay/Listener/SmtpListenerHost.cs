@@ -83,6 +83,7 @@ public sealed class SmtpListenerHost(ConfigHolder config, Func<IUpstreamSender> 
             .Build();
 
         var services = new SmtpServer.ComponentModel.ServiceProvider();
+        services.Add(new TappingEndpointListenerFactory(new SmtpServer.Net.EndpointListenerFactory(), config, loggerFactory.CreateLogger("Protocol")));
         services.Add(new AcceptAllAuthenticator(sessionLogger, () => config.Current.Logging.LogCredentials));
         services.Add(new RelayMailboxFilter(config, sessionLogger));
         services.Add(new ForwardingMessageStore(config, senderFactory, sessionLogger));
@@ -92,7 +93,12 @@ public sealed class SmtpListenerHost(ConfigHolder config, Func<IUpstreamSender> 
         {
             sessionLogger.Log(e.Context, LogLevel.Information, "Connected");
             e.Context.CommandExecuting += (_, c) =>
-                sessionLogger.Log(c.Context, LogLevel.Debug, $"Client command: {c.Command.GetType().Name}");
+            {
+                if (c.Command is SmtpServer.Protocol.AuthCommand auth)
+                    sessionLogger.Log(c.Context, LogLevel.Information, $"AUTH mechanism {auth.Method}");
+                if (!config.Current.Logging.LogProtocol)
+                    sessionLogger.Log(c.Context, LogLevel.Debug, $"Client command: {c.Command.GetType().Name}");
+            };
             e.Context.SessionAuthenticated += (_, _) =>
                 sessionLogger.Log(e.Context, LogLevel.Information, $"Authenticated as '{e.Context.Authentication.User}'");
         };

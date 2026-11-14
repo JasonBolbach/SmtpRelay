@@ -215,6 +215,23 @@ Daily files in `logs\relay-YYYYMMDD.log` next to the exe (configurable), deleted
 FROM and RCPT TO, message size and subject, which rewrites were applied, and the upstream result with the
 time it took. AUTH payloads and passwords are masked unless `Logging.LogCredentials` is `true`.
 
+
+### Seeing the full client conversation
+
+With `Logging.LogProtocol` on (the default) and `Logging.Level` set to `Debug`, every line of the SMTP
+conversation between a client and the relay is logged, `C:` for what the client sent and `S:` for the
+reply. STARTTLS sessions are logged through the upgrade: you see `C: STARTTLS`, then a
+`-- TLS negotiated` marker, then the decrypted conversation. This is the quickest way to see why a
+printer or old application is being refused or confused.
+
+- `AUTH` payloads show as `***` unless `Logging.LogCredentials` is `true`.
+- Message content is summarised as `[message data: N line(s), M bytes not logged]` unless
+  `Logging.LogMessageBodies` is `true`. (Subjects are always logged.)
+- The data summary and the closing `C: .` are written when the relay has finished reading the message,
+  which is after it has forwarded it. In the log they can therefore appear just after the upstream result.
+- Turning `LogProtocol` off keeps the shorter per-session summary (MAIL FROM, RCPT TO, the AUTH mechanism
+  and username, rewrites, upstream result).
+
 ## Troubleshooting
 
 | Symptom | What to check |

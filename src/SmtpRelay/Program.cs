@@ -35,6 +35,8 @@ try { logging = ConfigLoader.Load(configPath).Logging; } catch (Exception) { }
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(o => o.ServiceName = "SmtpRelay");
 builder.Logging.ClearProviders(); // also drops the Windows Event Log provider (not used)
+// Ignore appsettings/environment log filters: relay.json (Logging.Level) is the only source of truth.
+builder.Services.Configure<LoggerFilterOptions>(o => o.Rules.Clear());
 builder.Logging.SetMinimumLevel(LogLevel.Trace); // per-provider levels below do the filtering
 builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
 builder.Logging.AddFilter("Microsoft.Hosting.Lifetime", LogLevel.Information);
