@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using System.Text.Json;
+using SmtpRelay.Certificates;
 using SmtpRelay.Config;
 
 namespace SmtpRelay.Cli;
@@ -12,10 +14,12 @@ public static class CommandLine
 
           (no switch)         Run in the foreground as a console app (Ctrl+C stops).
           --validate-config   Load and validate relay.json. Exit 0 = OK, 1 = problems.
+          --regen-cert [--hosts a,b] [--ips x,y] [--years N] [--trust]
+                              Generate a new self-signed certificate and write it into relay.json.
+                              --trust also imports it into LocalMachine\Root (needs admin).
           --help              Show this help.
 
-        Not implemented yet: --install --uninstall --start --stop --status
-                             --regen-cert --test-upstream
+        Not implemented yet: --install --uninstall --start --stop --status --test-upstream
         """;
 
     public static int Run(string[] args)
@@ -27,6 +31,8 @@ public static class CommandLine
                 return 0;
             case "--validate-config":
                 return ValidateConfig();
+            case "--regen-cert":
+                return RegenCert(new Options(args.Skip(1).ToArray()));
             default:
                 Console.Error.WriteLine($"Unknown or unsupported switch: {args[0]}\n");
                 Console.Error.WriteLine(Usage);
@@ -57,5 +63,74 @@ public static class CommandLine
         foreach (var p in result.Placeholders) Console.Error.WriteLine($"PLACEHOLDER: {p}");
         if (result.IsValid) Console.WriteLine("Config is valid.");
         return result.IsValid ? 0 : 1;
+    }
+
+    private static int RegenCert(Options o)
+    {
+        var path = ConfigLoader.DefaultPath;
+        if (!File.Exists(path))
+        {
+            Console.Error.WriteLine($"ERROR: {path} does not exist. Run the exe with no arguments to create it first.");
+            return 2;
+        }
+
+        var years = 10;
+        if (o.Value("--years") is { } y && (!int.TryParse(y, out years) || years < 1 || years > 50))
+        {
+            Console.Error.WriteLine("ERROR: --years must be a whole number from 1 to 50.");
+            return 1;
+        }
+
+        var hosts = o.List("--hosts");
+        if (hosts.Count == 0) hosts = CertificateGenerator.DefaultHosts();
+        var cert = CertificateGenerator.Generate(hosts, o.List("--ips"), years);
+
+        try { CertificateService.WriteToConfigFile(path, cert); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Console.Error.WriteLine($"ERROR: could not update {path}: {ex.Message}");
+            return 1;
+        }
+
+        Console.WriteLine($"Certificate written to {path}");
+        Console.WriteLine($"  Thumbprint: {cert.Thumbprint}");
+        Console.WriteLine($"  Expires:    {cert.Expires}");
+        Console.WriteLine($"  Names:      {string.Join(", ", cert.Hosts.Concat(cert.Ips))}");
+
+        if (o.Has("--trust"))
+        {
+            try
+            {
+                var removed = CertificateService.TrustCertificate(cert.Certificate);
+                Console.WriteLine("  Trusted:    imported into LocalMachine\\Root" +
+                                  (removed > 0 ? $" ({removed} older SmtpRelay certificate(s) removed)" : ""));
+            }
+            catch (Exception ex) when (ex is CryptographicException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"ERROR: could not import into LocalMachine\\Root (run from an elevated prompt): {ex.Message}");
+                return 1;
+            }
+        }
+        else
+        {
+            Console.WriteLine("  Not trusted yet. Windows apps such as QuickBooks need: SmtpRelay.exe --regen-cert --trust (as admin).");
+        }
+        Console.WriteLine("A running service picks up the new certificate automatically.");
+        return 0;
+    }
+
+    /// <summary>Tiny parser for "--name value" and "--flag" arguments.</summary>
+    public sealed class Options(string[] args)
+    {
+        public bool Has(string name) => args.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+        public string? Value(string name)
+        {
+            var i = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
+            return i >= 0 && i + 1 < args.Length && !args[i + 1].StartsWith("--") ? args[i + 1] : null;
+        }
+
+        public List<string> List(string name) =>
+            (Value(name) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     }
 }

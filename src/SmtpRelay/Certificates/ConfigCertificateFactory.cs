@@ -35,5 +35,5 @@ public sealed class ConfigCertificateFactory(ConfigHolder config) : ICertificate
 
     public static X509Certificate2 Load(CertificateConfig c) =>
         X509CertificateLoader.LoadPkcs12(Convert.FromBase64String(c.PfxBase64), c.PfxPassword,
-            X509KeyStorageFlags.EphemeralKeySet);
+            X509KeyStorageFlags.DefaultKeySet);
 }

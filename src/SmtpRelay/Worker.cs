@@ -1,6 +1,7 @@
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
+using SmtpRelay.Certificates;
 using SmtpRelay.Config;
 using SmtpRelay.Listener;
 using SmtpRelay.Upstream;
@@ -38,6 +39,15 @@ public class Worker(ILogger<Worker> logger, ILoggerFactory loggerFactory, IHostA
             return;
         }
 
+        try
+        {
+            CertificateService.EnsureCertificate(path, config, logger);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not generate a certificate; TLS listeners will not start.");
+        }
+
         var holder = new ConfigHolder(config);
         using var watcher = new ConfigWatcher(path, holder, logger);
         await using var listeners = new SmtpListenerHost(holder, () => GetSender(holder), loggerFactory);
@@ -72,6 +82,12 @@ public class Worker(ILogger<Worker> logger, ILoggerFactory loggerFactory, IHostA
             var s = SecretExpiry.Check(holder.Current.Upstream, DateOnly.FromDateTime(DateTime.Now));
             if (s.State == SecretExpiryState.Expired) logger.LogError("{Message}", s.Message);
             else if (s.State == SecretExpiryState.ExpiringSoon) logger.LogWarning("{Message}", s.Message);
+            if (ConfigCertificateFactory.HasCertificate(holder.Current.Certificate))
+            {
+                var cs = CertificateService.CheckExpiry(holder.Current.Certificate, DateOnly.FromDateTime(DateTime.Now));
+                if (cs.State == CertExpiryState.Expired) logger.LogError("{Message}", cs.Message);
+                else if (cs.State == CertExpiryState.ExpiringSoon) logger.LogWarning("{Message}", cs.Message);
+            }
             try { await Task.Delay(TimeSpan.FromHours(24), stoppingToken); }
             catch (OperationCanceledException) { }
         }
