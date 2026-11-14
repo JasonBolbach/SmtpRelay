@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# SmtpRelay runtime files (contain plaintext secrets)
+relay.json
+logs/

@@ -1,3 +1,11 @@
 <Solution>
-  <Project Path="SmtpRelay.csproj" />
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+    <File Path="SPEC.md" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/SmtpRelay.Tests/SmtpRelay.Tests.csproj" />
+  </Folder>
+  <Project Path="src/SmtpRelay/SmtpRelay.csproj" />
 </Solution>
