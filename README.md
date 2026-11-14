@@ -121,6 +121,22 @@ The envelope recipients (RCPT TO) are the delivery list, so Bcc works.
 | `SmtpOAuth2` | Microsoft 365 through `smtp.office365.com:587` with an app registration. Supports messages up to about 35 MB. |
 | `Graph` | Microsoft 365 through the Graph API. **Messages over about 4 MB are refused with `552`.** Scanned documents can easily exceed that, so prefer `SmtpOAuth2` if you scan large files. |
 
+**Choosing the login method (`Upstream.Smtp.AuthMechanism`).** The default, `Auto`, lets the relay use the
+strongest method the upstream server offers. If your server refuses plain authentication, or you want to
+force a particular method, set one of:
+
+| Value | Notes |
+|---|---|
+| `Auto` | Default. The best method the server advertises. |
+| `Plain`, `Login` | Send the password (base64). Fine over TLS (`StartTls` or `SslOnConnect`). |
+| `CramMd5`, `DigestMd5` | Challenge-response: the password itself is not sent. |
+| `ScramSha1`, `ScramSha256` | Modern challenge-response. Preferred when offered. |
+| `Ntlm` | Windows "Secure Password Authentication" (SPA). The username may be `DOMAIN\user`. |
+
+If you pick a method the server does not offer, the send fails with a `535` that lists what the server does
+offer (also visible in `--test-upstream` and the log). Set `Security` to `StartTls` or `SslOnConnect` first if the
+server only offers methods after TLS starts.
+
 `SecretExpires` is the date your client secret expires. The relay logs a warning daily during the last
 30 days, and at every startup once it has expired.
 

@@ -43,6 +43,9 @@ public sealed class CertificateConfig
 public enum UpstreamMode { Smtp, SmtpOAuth2, Graph }
 public enum UpstreamSecurity { None, StartTls, StartTlsWhenAvailable, SslOnConnect }
 
+/// <summary>SASL mechanism for Mode "Smtp". Auto lets MailKit pick the strongest one the server offers.</summary>
+public enum UpstreamAuth { Auto, Plain, Login, CramMd5, DigestMd5, Ntlm, ScramSha1, ScramSha256 }
+
 public sealed class UpstreamConfig
 {
     public UpstreamMode Mode { get; set; } = UpstreamMode.Smtp;
@@ -59,6 +62,7 @@ public sealed class SmtpUpstreamConfig
     public UpstreamSecurity Security { get; set; } = UpstreamSecurity.StartTls;
     public string Username { get; set; } = "relay@example.com";
     public string Password { get; set; } = "CHANGE_ME";
+    public UpstreamAuth AuthMechanism { get; set; } = UpstreamAuth.Auto;
     public bool SkipCertificateValidation { get; set; }
 }
 

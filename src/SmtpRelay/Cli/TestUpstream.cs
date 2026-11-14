@@ -171,7 +171,7 @@ public static class TestUpstream
         {
             case UpstreamMode.Smtp:
                 con.Detail($"Host={u.Smtp.Host} Port={u.Smtp.Port} Security={u.Smtp.Security} SkipCertificateValidation={u.Smtp.SkipCertificateValidation}");
-                con.Detail($"Username={(string.IsNullOrEmpty(u.Smtp.Username) ? "(none: no authentication)" : u.Smtp.Username)} Password={TestConsole.Mask(u.Smtp.Password, reveal)}");
+                con.Detail($"Username={(string.IsNullOrEmpty(u.Smtp.Username) ? "(none: no authentication)" : u.Smtp.Username)} Password={TestConsole.Mask(u.Smtp.Password, reveal)} AuthMechanism={u.Smtp.AuthMechanism}");
                 break;
             case UpstreamMode.SmtpOAuth2:
                 con.Detail($"Host={u.SmtpOAuth2.Host} Port={u.SmtpOAuth2.Port} Mailbox={u.SmtpOAuth2.Mailbox}");
