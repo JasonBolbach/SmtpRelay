@@ -22,9 +22,12 @@ public static class CommandLine
           --regen-cert [--hosts a,b] [--ips x,y] [--years N] [--trust]
                               Generate a new self-signed certificate and write it into relay.json.
                               --trust also imports it into LocalMachine\Root (needs admin).
+          --test-upstream [--to addr] [--subject text]
+                              Send one test message upstream with verbose diagnostics. Opens no ports,
+                              needs no admin, works whether the service is running or not.
+                              Exit 0 = sent, 1 = failed, 2 = config missing or invalid.
           --help              Show this help.
 
-        Not implemented yet: --test-upstream
         """;
 
     public static int Run(string[] args)
@@ -41,6 +44,11 @@ public static class CommandLine
             case "--start": return ServiceInstaller.Start();
             case "--stop": return ServiceInstaller.Stop();
             case "--status": return ServiceInstaller.Status();
+            case "--test-upstream":
+            {
+                var o = new Options(args.Skip(1).ToArray());
+                return TestUpstream.RunAsync(ConfigLoader.DefaultPath, o.Value("--to"), o.Value("--subject")).GetAwaiter().GetResult();
+            }
             case "--regen-cert":
                 return RegenCert(new Options(args.Skip(1).ToArray()));
             default:

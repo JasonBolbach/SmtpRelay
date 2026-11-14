@@ -3,6 +3,7 @@ using SmtpRelay.Config;
 
 namespace SmtpRelay.Tests;
 
+[Collection("console")]
 public class InstallerTests
 {
     [Fact]

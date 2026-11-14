@@ -8,7 +8,7 @@ using SmtpRelay.Config;
 namespace SmtpRelay.Upstream;
 
 /// <summary>Mode "Smtp": user/password (or no auth if Username is empty).</summary>
-public sealed class SmtpSender(SmtpUpstreamConfig cfg, TimeSpan timeout, ILogger logger, IProtocolLogger? protocolLogger = null)
+public sealed class SmtpSender(SmtpUpstreamConfig cfg, TimeSpan timeout, ILogger logger, IProtocolLogger? protocolLogger = null, SmtpHooks? hooks = null)
     : UpstreamSenderBase(timeout)
 {
     public static SecureSocketOptions MapSecurity(UpstreamSecurity s) => s switch
@@ -28,8 +28,11 @@ public sealed class SmtpSender(SmtpUpstreamConfig cfg, TimeSpan timeout, ILogger
         if (cfg.SkipCertificateValidation)
             client.ServerCertificateValidationCallback = (_, _, _, _) => true;
 
+        hooks?.Created?.Invoke(client);
         logger.LogDebug("Connecting to {Host}:{Port} ({Security})", cfg.Host, cfg.Port, cfg.Security);
         await client.ConnectAsync(cfg.Host, cfg.Port, MapSecurity(cfg.Security), ct).ConfigureAwait(false);
+
+        hooks?.Connected?.Invoke(client);
 
         if (!string.IsNullOrEmpty(cfg.Username))
         {
